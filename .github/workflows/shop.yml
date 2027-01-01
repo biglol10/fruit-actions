@@ -26,6 +26,7 @@ jobs:                      # 무엇을 하나. 저마다 새 컴퓨터에서 돌
     if: github.event_name == 'push'      # 풀 리퀘스트에서는 AWS에 안 들어가요
     runs-on: ubuntu-26.04-arm
     environment: production
+    concurrency: production              # 한 번에 하나씩 배포해요
     permissions:
       contents: read
       id-token: write                    # GitHub에게 신분증을 받아요
