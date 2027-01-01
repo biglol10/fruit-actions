@@ -21,12 +21,10 @@ jobs:                      # 무엇을 하나. 저마다 새 컴퓨터에서 돌
       - run: npm test
       - run: npm run build
 
-  deploy:
+  build:
     needs: test
     if: github.event_name == 'push'      # 풀 리퀘스트에서는 AWS에 안 들어가요
     runs-on: ubuntu-26.04-arm
-    environment: production
-    concurrency: production              # 한 번에 하나씩 배포해요
     permissions:
       contents: read
       id-token: write                    # GitHub에게 신분증을 받아요
@@ -55,12 +53,34 @@ jobs:                      # 무엇을 하나. 저마다 새 컴퓨터에서 돌
       - name: 이미지를 만들어 올리기
         if: steps.image.outputs.have != 'yes'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false   # 누구나 받을 수 있는 곳에 빌드 기록을 안 남겨요
         with:
           context: .
           push: true
           provenance: false
           build-args: VERSION=${{ steps.image.outputs.tag }}
           tags: ${{ steps.ecr.outputs.registry }}/fruit-shop:${{ steps.image.outputs.tag }}
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push'      # 풀 리퀘스트에서는 AWS에 안 들어가요
+    runs-on: ubuntu-26.04-arm
+    environment: production
+    concurrency: production              # 한 번에 하나씩 배포해요
+    permissions:
+      contents: read
+      id-token: write                    # GitHub에게 신분증을 받아요
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: AWS에 들어가기
+        id: aws
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.DEPLOY_ROLE_ARN }}
+          aws-region: ap-northeast-2
+          mask-aws-account-id: true      # 로그에서 계정 번호를 가려요
+          retry-max-attempts: 3          # 안 되면 금방 알려 줘요
       - name: 설계도의 빈자리 채우기
         env:
           ACCOUNT: ${{ steps.aws.outputs.aws-account-id }}
