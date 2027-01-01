@@ -30,6 +30,7 @@ jobs:                      # 무엇을 하나. 저마다 새 컴퓨터에서 돌
       contents: read
       id-token: write                    # GitHub에게 신분증을 받아요
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: AWS에 들어가기
         id: aws
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
@@ -38,5 +39,36 @@ jobs:                      # 무엇을 하나. 저마다 새 컴퓨터에서 돌
           aws-region: ap-northeast-2
           mask-aws-account-id: true      # 로그에서 계정 번호를 가려요
           retry-max-attempts: 3          # 안 되면 금방 알려 줘요
-      - name: 누구로 들어왔나
-        run: aws sts get-caller-identity --query Arn --output text | cut -d/ -f2   # 역할 이름만 봐요
+      - name: ECR에 로그인
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+      - name: 이 커밋의 이미지가 이미 있나
+        id: image
+        run: |
+          TAG=${GITHUB_SHA::7}
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if aws ecr describe-images --repository-name fruit-shop --image-ids imageTag=$TAG > /dev/null 2>&1
+          then echo "have=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: 이미지를 만들어 올리기
+        if: steps.image.outputs.have != 'yes'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          provenance: false
+          build-args: VERSION=${{ steps.image.outputs.tag }}
+          tags: ${{ steps.ecr.outputs.registry }}/fruit-shop:${{ steps.image.outputs.tag }}
+      - name: 설계도의 빈자리 채우기
+        env:
+          ACCOUNT: ${{ steps.aws.outputs.aws-account-id }}
+        run: sed -i "s/ACCOUNT/$ACCOUNT/; s/TAG/${GITHUB_SHA::7}/" task.json
+      - name: ECS에 배포하기
+        uses: aws-actions/amazon-ecs-deploy-task-definition@9063232df05ea8445e5f7a43715a5e9b8a5cfa9f # v2.6.5
+        with:
+          task-definition: task.json
+          cluster: fruit
+          service: fruit-web
+          wait-for-service-stability: true   # 끝까지 기다려요. 되돌아가면 빨간색이에요
+          wait-max-delay-seconds: 15
