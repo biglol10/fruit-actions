@@ -20,3 +20,23 @@ jobs:                      # 무엇을 하나. 저마다 새 컴퓨터에서 돌
       - run: npm ci        # 잠금 파일에 적힌 그대로 깔아요
       - run: npm test
       - run: npm run build
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push'      # 풀 리퀘스트에서는 AWS에 안 들어가요
+    runs-on: ubuntu-26.04-arm
+    environment: production
+    permissions:
+      contents: read
+      id-token: write                    # GitHub에게 신분증을 받아요
+    steps:
+      - name: AWS에 들어가기
+        id: aws
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.DEPLOY_ROLE_ARN }}
+          aws-region: ap-northeast-2
+          mask-aws-account-id: true      # 로그에서 계정 번호를 가려요
+          retry-max-attempts: 3          # 안 되면 금방 알려 줘요
+      - name: 누구로 들어왔나
+        run: aws sts get-caller-identity --query Arn --output text | cut -d/ -f2   # 역할 이름만 봐요
