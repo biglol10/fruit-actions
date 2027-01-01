@@ -11,6 +11,7 @@
     "name": "web",
     "image": "ACCOUNT.dkr.ecr.ap-northeast-2.amazonaws.com/fruit-shop:TAG",
     "portMappings": [{ "containerPort": 8080 }],
+    "environment": [{ "name": "NOTICE", "value": "오늘은 귤이 달아요" }],
     "logConfiguration": {
       "logDriver": "awslogs",
       "options": { "awslogs-group": "/ecs/fruit-web", "awslogs-region": "ap-northeast-2", "awslogs-stream-prefix": "web" }
