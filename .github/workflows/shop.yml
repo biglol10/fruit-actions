@@ -34,7 +34,7 @@ jobs:                      # 무엇을 하나. 저마다 새 컴퓨터에서 돌
         id: aws
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ secrets.DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.BUILD_ROLE_ARN }}
           aws-region: ap-northeast-2
           mask-aws-account-id: true      # 로그에서 계정 번호를 가려요
           retry-max-attempts: 3          # 안 되면 금방 알려 줘요
