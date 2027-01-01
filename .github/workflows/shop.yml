@@ -61,6 +61,8 @@ jobs:                      # 무엇을 하나. 저마다 새 컴퓨터에서 돌
           provenance: false
           build-args: VERSION=${{ steps.image.outputs.tag }}
           tags: ${{ steps.ecr.outputs.registry }}/fruit-shop:${{ steps.image.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
   deploy:
     needs: build
