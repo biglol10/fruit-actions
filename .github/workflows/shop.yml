@@ -1,0 +1,22 @@
+name: shop
+
+on:                        # 언제 도나
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read           # 코드를 읽기만 해요
+
+jobs:                      # 무엇을 하나. 저마다 새 컴퓨터에서 돌아요
+  test:
+    runs-on: ubuntu-26.04
+    steps:                 # 그 안에서, 차례로 하는 일
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.13.1
+          cache: npm
+      - run: npm ci        # 잠금 파일에 적힌 그대로 깔아요
+      - run: npm test
+      - run: npm run build

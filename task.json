@@ -1,0 +1,20 @@
+{
+  "family": "fruit-web",
+  "requiresCompatibilities": ["FARGATE"],
+  "runtimePlatform": { "cpuArchitecture": "ARM64", "operatingSystemFamily": "LINUX" },
+  "networkMode": "awsvpc",
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT:role/fruit-exec",
+  "taskRoleArn": "arn:aws:iam::ACCOUNT:role/fruit-web",
+  "containerDefinitions": [{
+    "name": "web",
+    "image": "ACCOUNT.dkr.ecr.ap-northeast-2.amazonaws.com/fruit-shop:TAG",
+    "portMappings": [{ "containerPort": 8080 }],
+    "logConfiguration": {
+      "logDriver": "awslogs",
+      "options": { "awslogs-group": "/ecs/fruit-web", "awslogs-region": "ap-northeast-2", "awslogs-stream-prefix": "web" }
+    }
+  }],
+  "tags": [{ "key": "Project", "value": "fruit" }]
+}
