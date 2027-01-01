@@ -9,7 +9,12 @@ const files = new Map();
 for (const name of await readdir("dist", { recursive: true })) {
   if (extname(name)) files.set(`/${name}`, await readFile(`dist/${name}`));
 }
-const me = `과일 가게 ${process.env.VERSION ?? "연습"} · ${hostname().split(".")[0]}\n`;
+const notice = process.env.NOTICE;                    // 오늘의 알림
+if (!notice) {
+  console.error("NOTICE 환경 변수가 없어요. 문을 못 열어요");
+  process.exit(1);
+}
+const me = `과일 가게 ${process.env.VERSION ?? "연습"} · ${hostname().split(".")[0]} · ${notice}\n`;
 
 const server = createServer((req, res) => {
   const path = req.url === "/" ? "/index.html" : req.url.split("?")[0];
